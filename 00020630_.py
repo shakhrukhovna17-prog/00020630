@@ -3,87 +3,28 @@ import json, csv, os
 from datetime import datetime
 import random
 
-# ---------------- VARIABLE TYPES ----------------
-version_float = 1.1              # float
-dummy_range = range(10)          # range
-dummy_set = set()                # set
-dummy_frozenset = frozenset([1,2,3])  # frozenset
+# ---------------- VARIABLES ----------------
+version_float = 1.1
+dummy_range = range(10)
+dummy_set = set()
+dummy_frozenset = frozenset([1,2,3])
+dummy_bool = True
+dummy_tuple = (1, 2, 3)
+dummy_list = [1, 2, 3]
+dummy_dict = {"example": 1}
+dummy_int = 42
+dummy_str = "example"
 
 # ---------------- LOAD QUESTIONS ----------------
-version_float = 1.1
-
-import os
-
 base_dir = os.path.dirname(__file__)
 file_path = os.path.join(base_dir, "questions.json")
 
 try:
     with open(file_path, "r", encoding="utf-8") as f:
         questions = json.load(f)
-        
 except Exception:
-    questions = [
-        {"q": "How consistent is your wake-up time on weekdays?",
-         "opts": [("Always consistent",0),("Mostly consistent",1),("Sometimes varies",2),("Often varies",3),("Completely irregular",4)]},
-
-        {"q": "How refreshed do you feel upon waking up?",
-         "opts": [("Fully refreshed",0),("Mostly refreshed",1),("Neutral",2),("Slightly tired",3),("Very exhausted",4)]},
-
-        {"q": "How often do you delay getting out of bed after waking up?",
-         "opts": [("Never",0),("Rarely",1),("Sometimes",2),("Often",3),("Always",4)]},
-
-        {"q": "Do you follow a planned sequence of morning activities?",
-         "opts": [("Always",0),("Often",1),("Sometimes",2),("Rarely",3),("Never",4)]},
-
-        {"q": "How much time do you dedicate to your morning routine?",
-         "opts": [("More than 60 minutes",0),("45–60 minutes",1),("30–45 minutes",2),("15–30 minutes",3),("Less than 15 minutes",4)]},
-
-        {"q": "How often do you include physical activity?",
-         "opts": [("Daily",0),("Frequently",1),("Occasionally",2),("Rarely",3),("Never",4)]},
-
-        {"q": "How often do you skip breakfast?",
-         "opts": [("Never",0),("Rarely",1),("Sometimes",2),("Often",3),("Always",4)]},
-
-        {"q": "How quickly do you check your phone after waking up?",
-         "opts": [("After 1+ hour",0),("After 30–60 min",1),("After 15–30 min",2),("Within 15 min",3),("Immediately",4)]},
-
-        {"q": "How much time do you spend on your phone in the morning?",
-         "opts": [("None",0),("Less than 15 min",1),("15–30 min",2),("30–60 min",3),("More than 1 hour",4)]},
-
-        {"q": "How prepared do you feel before starting classes?",
-         "opts": [("Fully prepared",0),("Mostly prepared",1),("Somewhat prepared",2),("Slightly unprepared",3),("Not prepared at all",4)]},
-
-        {"q": "How often are you late or rushed in the morning?",
-         "opts": [("Never",0),("Rarely",1),("Sometimes",2),("Often",3),("Always",4)]},
-
-        {"q": "How well can you concentrate during your first class?",
-         "opts": [("Excellent",0),("Good",1),("Average",2),("Poor",3),("Very poor",4)]},
-
-        {"q": "What is your typical mood in the morning?",
-         "opts": [("Very positive",0),("Positive",1),("Neutral",2),("Negative",3),("Very negative",4)]},
-
-        {"q": "How motivated do you feel at the start of the day?",
-         "opts": [("Highly motivated",0),("Motivated",1),("Neutral",2),("Low motivation",3),("No motivation",4)]},
-
-        {"q": "How often do you feel mentally alert in the morning?",
-         "opts": [("Always",0),("Often",1),("Sometimes",2),("Rarely",3),("Never",4)]},
-
-        {"q": "How organized is your morning preparation?",
-         "opts": [("Fully organized",0),("Mostly organized",1),("Somewhat organized",2),("Disorganized",3),("Completely chaotic",4)]},
-
-        {"q": "Do you prepare for the next day the night before?",
-         "opts": [("Always",0),("Often",1),("Sometimes",2),("Rarely",3),("Never",4)]},
-
-        {"q": "Do you include calm activities (reading, journaling)?",
-         "opts": [("Daily",0),("Frequently",1),("Occasionally",2),("Rarely",3),("Never",4)]},
-
-        {"q": "How often do you feel stressed in the morning?",
-         "opts": [("Never",0),("Rarely",1),("Sometimes",2),("Often",3),("Always",4)]},
-
-        {"q": "How balanced does your morning feel overall?",
-         "opts": [("Very balanced",0),("Balanced",1),("Neutral",2),("Unbalanced",3),("Very chaotic",4)]},
-    ]
-    
+    st.error("Failed to load questions.json!")
+    questions = []
 
 # ---------------- PSYCHOLOGICAL STATES ----------------
 psych_states = {
@@ -91,16 +32,14 @@ psych_states = {
     "Good Routine — Minor improvements needed": (16, 30),
     "Moderate Routine — Inconsistent habits": (31, 45),
     "Poor Routine — Affects academic performance": (46, 60),
-    "Very Poor Routine — High disruption": (61, 70),
+    "Very Poor Routine  — High disruption": (61, 70),
     "Critical Routine — Immediate lifestyle changes needed": (71, 80),
 }
 
 # ---------------- FUNCTIONS ----------------
-import re
-
 def validate_name(name: str) -> bool:
-    pattern = r"^[a-zA-Z\s'-]+$"
-    return bool(re.match(pattern, name.strip()))
+    allowed_chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-' "
+    return len(name.strip()) > 0 and all(c in allowed_chars for c in name)
 
 def validate_dob(dob: str) -> bool:
     try:
@@ -118,7 +57,7 @@ def interpret_score(score: int) -> str:
 def save_json(filename: str, data: dict):
     with open(filename, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
-        
+
 def save_csv(filename: str, data: dict):
     with open(filename, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
@@ -130,7 +69,7 @@ def save_txt(filename: str, data: dict):
         for key, value in data.items():
             f.write(f"{key}: {value}\n")
 
-#--------------- STREAMLIT APP ----------------
+# ---------------- STREAMLIT APP ----------------
 st.set_page_config(page_title="Student Psychological Survey")
 st.title("📝 Student Psychological Survey")
 
@@ -157,9 +96,9 @@ elif mode == "Start New Survey":
         surname = st.text_input("Surname")
         dob = st.text_input("Date of Birth (YYYY-MM-DD)")
         sid = st.text_input("Student ID (digits only)")
-        submitted_form = st.form_submit_button("Start Survey")
+        start_survey = st.form_submit_button("Start Survey")
 
-    if submitted_form:
+    if start_survey:
         errors = []
         if not validate_name(name):
             errors.append("❌ Invalid given name.")
@@ -174,52 +113,68 @@ elif mode == "Start New Survey":
             for e in errors:
                 st.error(e)
         else:
-            st.success("✅ All inputs valid. Start survey.")
+            st.success("✅ All inputs valid. You can start the survey now.")
 
-    total_score = 0
-    answers = []
+            # ---------------- INITIALIZE SESSION STATE ----------------
+            if "answers" not in st.session_state:
+                st.session_state.answers = [None] * len(questions)
+            if "submitted" not in st.session_state:
+                st.session_state.submitted = False
 
-    for idx, q in enumerate(questions):
-        labels = [opt[0] for opt in q["opts"]]
-        choice = st.selectbox(f"Q{idx+1}. {q['q']}", labels, key=idx)
+            # ---------------- SURVEY QUESTIONS ----------------
+            st.write("### Answer the following questions:")
+            for idx, q in enumerate(questions):
+                labels = [opt[0] for opt in q["opts"]]
+                st.session_state.answers[idx] = st.selectbox(
+                    f"Q{idx+1}. {q['q']}",
+                    labels,
+                    index=0 if st.session_state.answers[idx] is None else labels.index(st.session_state.answers[idx]),
+                    key=f"q{idx}"
+                )
 
-        score = next(s for label, s in q["opts"] if label == choice)
+            # ---------------- AUTO-FILL BUTTON ----------------
+            if st.button("Auto-fill answers for testing"):
+                for idx, q in enumerate(questions):
+                    st.session_state.answers[idx] = random.choice([opt[0] for opt in q["opts"]])
+                st.experimental_rerun()
 
-        total_score += score
+            # ---------------- SUBMIT SURVEY ----------------
+            if st.button("Submit Survey"):
+                st.session_state.submitted = True
 
-        answers.append({
-            "question": q["q"],
-            "answer": choice,
-            "score": score
-        })
-        
-    if st.button("Submit Survey"):
-        st.session_state.submitted = True
-       
+            # ---------------- DISPLAY RESULTS ----------------
+            if st.session_state.submitted:
+                total_score = 0
+                answers_list = []
+                for idx, q in enumerate(questions):
+                    choice = st.session_state.answers[idx]
+                    score = next(s for label, s in q["opts"] if label == choice)
+                    total_score += score
+                    answers_list.append({"question": q["q"], "answer": choice, "score": score})
 
-    status = interpret_score(total_score)
-    st.markdown(f"## Result: {status}")
-    st.write(f"Total Score: {total_score}")
+                status = interpret_score(total_score)
+                st.markdown(f"## Result: {status}")
+                st.write(f"Total Score: {total_score}")
 
-    record = {
-        "name": name,
-        "surname": surname,
-        "dob": dob,
-        "student_id": sid,
-        "score": total_score,
-        "result": status,
-        "answers": answers,
-        "version": version_float
-    }
+                record = {
+                    "name": name,
+                    "surname": surname,
+                    "dob": dob,
+                    "student_id": sid,
+                    "score": total_score,
+                    "result": status,
+                    "answers": answers_list,
+                    "version": version_float
+                }
 
-    st.download_button("Download JSON", json.dumps(record, indent=2), file_name=f"{sid}.json")
+                st.download_button("Download JSON", json.dumps(record, indent=2), file_name=f"{sid}.json")
 
-    save_format = st.radio("Choose save format:", ["JSON", "CSV", "TXT"])
-    if st.button("Save Result"):
-        if save_format == "JSON":
-            save_json(f"{sid}.json", record)
-        elif save_format == "CSV":
-            save_csv(f"{sid}.csv", record)
-        else:
-            save_txt(f"{sid}.txt", record)
-        st.success(f"Results saved as {sid}.{save_format.lower()}")
+                save_format = st.radio("Choose save format:", ["JSON", "CSV", "TXT"])
+                if st.button("Save Result"):
+                    if save_format == "JSON":
+                        save_json(f"{sid}.json", record)
+                    elif save_format == "CSV":
+                        save_csv(f"{sid}.csv", record)
+                    else:
+                        save_txt(f"{sid}.txt", record)
+                    st.success(f"Results saved as {sid}.{save_format.lower()}")
