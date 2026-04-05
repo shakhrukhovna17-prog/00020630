@@ -5,15 +5,6 @@ import random
 
 # ---------------- VARIABLES ----------------
 version_float = 1.1
-dummy_range = range(10)
-dummy_set = set()
-dummy_frozenset = frozenset([1,2,3])
-dummy_bool = True
-dummy_tuple = (1, 2, 3)
-dummy_list = [1, 2, 3]
-dummy_dict = {"example": 1}
-dummy_int = 42
-dummy_str = "example"
 
 # ---------------- LOAD QUESTIONS ----------------
 base_dir = os.path.dirname(__file__)
@@ -32,7 +23,7 @@ psych_states = {
     "Good Routine — Minor improvements needed": (16, 30),
     "Moderate Routine — Inconsistent habits": (31, 45),
     "Poor Routine — Affects academic performance": (46, 60),
-    "Very Poor Routine  — High disruption": (61, 70),
+    "Very Poor Routine — High disruption": (61, 70),
     "Critical Routine — Immediate lifestyle changes needed": (71, 80),
 }
 
@@ -73,6 +64,12 @@ def save_txt(filename: str, data: dict):
 st.set_page_config(page_title="Student Psychological Survey")
 st.title("📝 Student Psychological Survey")
 
+# ---------------- SESSION STATE ----------------
+if "survey_started" not in st.session_state:
+    st.session_state.survey_started = False
+if "answers" not in st.session_state:
+    st.session_state.answers = [None] * len(questions)
+
 # ---------------- APP MODE ----------------
 mode = st.radio("Choose mode:", ["Start New Survey", "Load Previous Results"])
 
@@ -90,91 +87,82 @@ if mode == "Load Previous Results":
         st.json(data)
 
 elif mode == "Start New Survey":
-    # ---------------- USER INPUT ----------------
-    with st.form("user_form"):
-        name = st.text_input("Given Name")
-        surname = st.text_input("Surname")
-        dob = st.text_input("Date of Birth (YYYY-MM-DD)")
-        sid = st.text_input("Student ID (digits only)")
-        start_survey = st.form_submit_button("Start Survey")
+    if not st.session_state.survey_started:
+        # ---------------- USER INPUT FORM ----------------
+        with st.form("user_form"):
+            name = st.text_input("Given Name")
+            surname = st.text_input("Surname")
+            dob = st.text_input("Date of Birth (YYYY-MM-DD)")
+            sid = st.text_input("Student ID (digits only)")
+            start_button = st.form_submit_button("Start Survey")
 
-    if start_survey:
-        errors = []
-        if not validate_name(name):
-            errors.append("❌ Invalid given name.")
-        if not validate_name(surname):
-            errors.append("❌ Invalid surname.")
-        if not validate_dob(dob):
-            errors.append("❌ Invalid date of birth format.")
-        if not sid.isdigit():
-            errors.append("❌ Student ID must contain only digits.")
+        if start_button:
+            errors = []
+            if not validate_name(name):
+                errors.append("❌ Invalid given name.")
+            if not validate_name(surname):
+                errors.append("❌ Invalid surname.")
+            if not validate_dob(dob):
+                errors.append("❌ Invalid date of birth format.")
+            if not sid.isdigit():
+                errors.append("❌ Student ID must contain only digits.")
 
-        if errors:
-            for e in errors:
-                st.error(e)
-        else:
-            st.success("✅ All inputs valid. You can start the survey now.")
+            if errors:
+                for e in errors:
+                    st.error(e)
+            else:
+                st.session_state.survey_started = True
+                st.session_state.user_info = {"name": name, "surname": surname, "dob": dob, "sid": sid}
+                st.success("✅ All inputs valid. You can now start the survey.")
 
-            # ---------------- INITIALIZE SESSION STATE ----------------
-            if "answers" not in st.session_state:
-                st.session_state.answers = [None] * len(questions)
-            if "submitted" not in st.session_state:
-                st.session_state.submitted = False
+    # ---------------- SURVEY QUESTIONS ----------------
+    if st.session_state.survey_started:
+        st.write("### Answer the following questions:")
+        for idx, q in enumerate(questions):
+            labels = [opt[0] for opt in q["opts"]]
+            st.session_state.answers[idx] = st.selectbox(
+                f"Q{idx+1}. {q['q']}",
+                labels,
+                index=0 if st.session_state.answers[idx] is None else labels.index(st.session_state.answers[idx]),
+                key=f"q{idx}"
+            )
 
-            # ---------------- SURVEY QUESTIONS ----------------
-            st.write("### Answer the following questions:")
+        # ---------------- AUTO-FILL BUTTON ----------------
+        if st.button("Auto-fill answers for testing"):
             for idx, q in enumerate(questions):
-                labels = [opt[0] for opt in q["opts"]]
-                st.session_state.answers[idx] = st.selectbox(
-                    f"Q{idx+1}. {q['q']}",
-                    labels,
-                    index=0 if st.session_state.answers[idx] is None else labels.index(st.session_state.answers[idx]),
-                    key=f"q{idx}"
-                )
+                st.session_state.answers[idx] = random.choice([opt[0] for opt in q["opts"]])
+            st.experimental_rerun()
 
-            # ---------------- AUTO-FILL BUTTON ----------------
-            if st.button("Auto-fill answers for testing"):
-                for idx, q in enumerate(questions):
-                    st.session_state.answers[idx] = random.choice([opt[0] for opt in q["opts"]])
-                st.experimental_rerun()
+        # ---------------- SUBMIT SURVEY ----------------
+        if st.button("Submit Survey"):
+            total_score = 0
+            answers_list = []
+            for idx, q in enumerate(questions):
+                choice = st.session_state.answers[idx]
+                score = next(s for label, s in q["opts"] if label == choice)
+                total_score += score
+                answers_list.append({"question": q["q"], "answer": choice, "score": score})
 
-            # ---------------- SUBMIT SURVEY ----------------
-            if st.button("Submit Survey"):
-                st.session_state.submitted = True
+            status = interpret_score(total_score)
+            st.markdown(f"## Result: {status}")
+            st.write(f"Total Score: {total_score}")
 
-            # ---------------- DISPLAY RESULTS ----------------
-            if st.session_state.submitted:
-                total_score = 0
-                answers_list = []
-                for idx, q in enumerate(questions):
-                    choice = st.session_state.answers[idx]
-                    score = next(s for label, s in q["opts"] if label == choice)
-                    total_score += score
-                    answers_list.append({"question": q["q"], "answer": choice, "score": score})
+            record = {
+                **st.session_state.user_info,
+                "score": total_score,
+                "result": status,
+                "answers": answers_list,
+                "version": version_float
+            }
 
-                status = interpret_score(total_score)
-                st.markdown(f"## Result: {status}")
-                st.write(f"Total Score: {total_score}")
+            st.download_button("Download JSON", json.dumps(record, indent=2), file_name=f"{st.session_state.user_info['sid']}.json")
 
-                record = {
-                    "name": name,
-                    "surname": surname,
-                    "dob": dob,
-                    "student_id": sid,
-                    "score": total_score,
-                    "result": status,
-                    "answers": answers_list,
-                    "version": version_float
-                }
-
-                st.download_button("Download JSON", json.dumps(record, indent=2), file_name=f"{sid}.json")
-
-                save_format = st.radio("Choose save format:", ["JSON", "CSV", "TXT"])
-                if st.button("Save Result"):
-                    if save_format == "JSON":
-                        save_json(f"{sid}.json", record)
-                    elif save_format == "CSV":
-                        save_csv(f"{sid}.csv", record)
-                    else:
-                        save_txt(f"{sid}.txt", record)
-                    st.success(f"Results saved as {sid}.{save_format.lower()}")
+            save_format = st.radio("Choose save format:", ["JSON", "CSV", "TXT"])
+            if st.button("Save Result"):
+                if save_format == "JSON":
+                    save_json(f"{st.session_state.user_info['sid']}.json", record)
+                elif save_format == "CSV":
+                    save_csv(f"{st.session_state.user_info['sid']}.csv", record)
+                else:
+                    save_txt(f"{st.session_state.user_info['sid']}.txt", record)
+                st.success(f"Results saved as {st.session_state.user_info['sid']}.{save_format.lower()}")
