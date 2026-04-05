@@ -31,7 +31,7 @@ psych_states = {
     "Good Routine — Minor improvements needed": (16, 30),
     "Moderate Routine — Inconsistent habits": (31, 45),
     "Poor Routine — Affects academic performance": (46, 60),
-    "Very Poor Routine  — High disruption": (61, 70),
+    "Very Poor Routine — High disruption": (61, 70),
     "Critical Routine — Immediate lifestyle changes needed": (71, 80),
 }
 
@@ -95,9 +95,9 @@ elif mode == "Start New Survey":
         surname = st.text_input("Surname")
         dob = st.text_input("Date of Birth (YYYY-MM-DD)")
         sid = st.text_input("Student ID (digits only)")
-        submitted = st.form_submit_button("Start Survey")
+        submitted_form = st.form_submit_button("Start Survey")
 
-    if submitted:
+    if submitted_form:
         errors = []
         if not validate_name(name):
             errors.append("❌ Invalid given name.")
@@ -114,37 +114,43 @@ elif mode == "Start New Survey":
         else:
             st.success("✅ All inputs valid. Start survey.")
 
+            # ---------------- INITIALIZE SESSION STATE ----------------
             if "answers" not in st.session_state:
                 st.session_state.answers = [None] * len(questions)
+            if "submitted" not in st.session_state:
+                st.session_state.submitted = False
 
-            # ---------------- SURVEY ----------------
+            # ---------------- SURVEY QUESTIONS ----------------
             st.write("### Answer the following questions:")
 
             for idx, q in enumerate(questions):
                 labels = [opt[0] for opt in q["opts"]]
-                # сохраняем выбор в session_state
                 st.session_state.answers[idx] = st.selectbox(
-                    f"Q{idx+1}. {q['q']}", 
-                    labels, 
+                    f"Q{idx+1}. {q['q']}",
+                    labels,
                     index=0 if st.session_state.answers[idx] is None else labels.index(st.session_state.answers[idx]),
                     key=f"q{idx}"
                 )
 
-            # ---------------- AUTO-FILL BUTTON ----------------
+            # ---------------- AUTO-FILL BUTTON (FOR TESTING) ----------------
             if st.button("Auto-fill answers for testing"):
                 for idx, q in enumerate(questions):
-                    choice = random.choice([opt[0] for opt in q["opts"]])
-                    st.session_state.answers[idx] = choice
+                    st.session_state.answers[idx] = random.choice([opt[0] for opt in q["opts"]])
                 st.experimental_rerun()
 
+            # ---------------- SUBMIT SURVEY ----------------
             if st.button("Submit Survey"):
+                st.session_state.submitted = True
+
+            # ---------------- DISPLAY RESULTS ----------------
+            if st.session_state.submitted:
                 total_score = 0
-                answers = []
+                answers_list = []
                 for idx, q in enumerate(questions):
                     choice = st.session_state.answers[idx]
                     score = next(s for label, s in q["opts"] if label == choice)
                     total_score += score
-                    answers.append({"question": q["q"], "answer": choice, "score": score})
+                    answers_list.append({"question": q["q"], "answer": choice, "score": score})
 
                 status = interpret_score(total_score)
                 st.markdown(f"## Result: {status}")
@@ -157,7 +163,7 @@ elif mode == "Start New Survey":
                     "student_id": sid,
                     "score": total_score,
                     "result": status,
-                    "answers": answers,
+                    "answers": answers_list,
                     "version": version_float
                 }
 
