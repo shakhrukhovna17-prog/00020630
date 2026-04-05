@@ -192,6 +192,10 @@ elif mode == "Start New Survey":
             "answer": choice,
             "score": score
         })
+        
+    if st.button("Submit Survey"):
+        st.session_state.submitted = True
+       
 
     status = interpret_score(total_score)
     st.markdown(f"## Result: {status}")
